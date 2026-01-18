@@ -1,0 +1,759 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Attendance Tracker</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            padding: 20px;
+            min-height: 100vh;
+        }
+        
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            overflow: hidden;
+        }
+        
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 25px;
+            text-align: center;
+        }
+        
+        .header h1 {
+            font-size: 28px;
+            margin-bottom: 10px;
+        }
+        
+        .header p {
+            font-size: 14px;
+            opacity: 0.9;
+        }
+        
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 15px;
+            padding: 20px;
+            background: #f8f9fa;
+            border-bottom: 2px solid #e9ecef;
+        }
+        
+        .stat-card {
+            background: white;
+            padding: 15px;
+            border-radius: 10px;
+            text-align: center;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+        
+        .stat-card h3 {
+            font-size: 12px;
+            color: #6c757d;
+            margin-bottom: 5px;
+            text-transform: uppercase;
+        }
+        
+        .stat-card .value {
+            font-size: 24px;
+            font-weight: bold;
+            color: #495057;
+        }
+        
+        .stat-card .percentage {
+            font-size: 20px;
+            font-weight: bold;
+            margin-top: 5px;
+        }
+        
+        .percentage.good { color: #28a745; }
+        .percentage.warning { color: #ffc107; }
+        .percentage.danger { color: #dc3545; }
+        
+        .controls {
+            padding: 20px;
+            background: #f8f9fa;
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+        
+        .controls button {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 5px;
+            font-size: 14px;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-weight: 600;
+        }
+        
+        .btn-primary {
+            background: #667eea;
+            color: white;
+        }
+        
+        .btn-primary:hover {
+            background: #5568d3;
+            transform: translateY(-2px);
+        }
+        
+        .btn-danger {
+            background: #dc3545;
+            color: white;
+        }
+        
+        .btn-danger:hover {
+            background: #c82333;
+        }
+        
+        .table-container {
+            overflow-x: auto;
+            padding: 20px;
+        }
+        
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 13px;
+        }
+        
+        th {
+            background: #495057;
+            color: white;
+            padding: 12px 8px;
+            text-align: center;
+            position: sticky;
+            top: 0;
+            z-index: 10;
+            font-weight: 600;
+            white-space: nowrap;
+        }
+        
+        td {
+            padding: 10px 8px;
+            text-align: center;
+            border: 1px solid #dee2e6;
+        }
+        
+        tr:nth-child(even) {
+            background: #f8f9fa;
+        }
+        
+        tr:hover {
+            background: #e9ecef;
+        }
+        
+        .date-cell {
+            font-weight: 600;
+            background: #e9ecef;
+            position: sticky;
+            left: 0;
+            z-index: 5;
+            white-space: nowrap;
+        }
+        
+        .holiday {
+            background: #ffe5e5 !important;
+            color: #dc3545;
+            font-weight: bold;
+        }
+        
+        .weekend {
+            background: #fff3cd !important;
+            color: #856404;
+        }
+        
+        .attendance-btn {
+            width: 50px;
+            height: 35px;
+            border: 2px solid #dee2e6;
+            border-radius: 5px;
+            cursor: pointer;
+            font-weight: bold;
+            font-size: 14px;
+            transition: all 0.2s;
+        }
+        
+        .attendance-btn:hover {
+            transform: scale(1.1);
+        }
+        
+        .attendance-btn.present {
+            background: #28a745;
+            color: white;
+            border-color: #28a745;
+        }
+        
+        .attendance-btn.absent {
+            background: #dc3545;
+            color: white;
+            border-color: #dc3545;
+        }
+        
+        .attendance-btn.unmarked {
+            background: white;
+            color: #6c757d;
+        }
+        
+        .no-lecture {
+            background: #f1f3f5;
+            color: #adb5bd;
+        }
+        
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.5);
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .modal.show {
+            display: flex;
+        }
+        
+        .modal-content {
+            background: white;
+            padding: 30px;
+            border-radius: 15px;
+            max-width: 500px;
+            width: 90%;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.3);
+        }
+        
+        .modal-content h2 {
+            margin-bottom: 20px;
+            color: #495057;
+        }
+        
+        .modal-content input {
+            width: 100%;
+            padding: 10px;
+            margin: 10px 0;
+            border: 2px solid #dee2e6;
+            border-radius: 5px;
+            font-size: 14px;
+        }
+        
+        .modal-content ul {
+            list-style: none;
+            padding: 0;
+            max-height: 200px;
+            overflow-y: auto;
+        }
+        
+        .modal-content li {
+            padding: 10px;
+            background: #f8f9fa;
+            margin: 5px 0;
+            border-radius: 5px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .remove-btn {
+            background: #dc3545;
+            color: white;
+            border: none;
+            padding: 5px 10px;
+            border-radius: 3px;
+            cursor: pointer;
+            font-size: 12px;
+        }
+        
+        .calc-result {
+            padding: 15px;
+            background: #f8f9fa;
+            border-radius: 8px;
+            margin: 10px 0;
+            border-left: 4px solid #667eea;
+        }
+        
+        .calc-result h4 {
+            margin-bottom: 10px;
+            color: #495057;
+        }
+        
+        .calc-result p {
+            margin: 5px 0;
+            font-size: 14px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>📚 D20C Attendance Tracker</h1>
+            <p>20 Jan 2026 - 19 Apr 2026 | Maintain 80% in all subjects</p>
+        </div>
+        
+        <div class="stats" id="stats"></div>
+        
+        <div class="controls">
+            <button class="btn-primary" onclick="markAllPresent()">✓ Mark All Present</button>
+            <button class="btn-danger" onclick="resetAll()">↺ Reset All</button>
+            <button class="btn-primary" onclick="exportData()">💾 Export Data</button>
+            <button class="btn-primary" onclick="showHolidayModal()">🏖️ Add Holiday</button>
+            <button class="btn-primary" onclick="showDateRangeModal()">📅 Change End Date</button>
+            <button class="btn-primary" onclick="showCalcModal()">📊 Calculate Till Date</button>
+        </div>
+        
+        <div id="holidayModal" class="modal">
+            <div class="modal-content">
+                <h2>Add Custom Holiday</h2>
+                <input type="date" id="holidayDate" min="2026-01-20" max="2026-12-31">
+                <input type="text" id="holidayName" placeholder="Holiday Name (e.g., State Holiday)">
+                <div style="margin-top: 15px;">
+                    <button class="btn-primary" onclick="addHoliday()">Add Holiday</button>
+                    <button class="btn-danger" onclick="closeModal()">Cancel</button>
+                </div>
+                <div style="margin-top: 20px;">
+                    <h3>Custom Holidays:</h3>
+                    <ul id="customHolidayList"></ul>
+                </div>
+            </div>
+        </div>
+        
+        <div id="dateRangeModal" class="modal">
+            <div class="modal-content">
+                <h2>Change End Date</h2>
+                <p>Current end date: <strong id="currentEndDate"></strong></p>
+                <input type="date" id="newEndDate" min="2026-01-20" max="2026-12-31">
+                <div style="margin-top: 15px;">
+                    <button class="btn-primary" onclick="updateEndDate()">Update</button>
+                    <button class="btn-danger" onclick="closeModal()">Cancel</button>
+                </div>
+            </div>
+        </div>
+        
+        <div id="calcModal" class="modal">
+            <div class="modal-content">
+                <h2>Calculate Attendance Till Date</h2>
+                <p>Select a date (e.g., for midsems):</p>
+                <input type="date" id="calcDate" min="2026-01-20" max="2026-12-31">
+                <input type="number" id="targetPercent" placeholder="Target % (e.g., 50)" min="0" max="100" value="50">
+                <div style="margin-top: 15px;">
+                    <button class="btn-primary" onclick="calculateTillDate()">Calculate</button>
+                    <button class="btn-danger" onclick="closeModal()">Cancel</button>
+                </div>
+                <div id="calcResults" style="margin-top: 20px;"></div>
+            </div>
+        </div>
+        
+        <div class="table-container">
+            <table id="attendanceTable"></table>
+        </div>
+    </div>
+
+    <script>
+        const subjects = {
+            'BDA': { days: ['MON-8:30', 'WED-9:30', 'WED-10:30'], color: '#17a2b8' },
+            'BC': { days: ['MON-9:30', 'TUE-11:30', 'WED-11:30'], color: '#28a745' },
+            'CCL': { days: ['MON-10:30'], color: '#ffc107' },
+            'Project': { days: ['TUE-9:30', 'TUE-10:30'], color: '#e83e8c' },
+            'CCS': { days: ['WED-2:30', 'THU-9:30', 'FRI-9:30'], color: '#17a2b8' },
+            'PM': { days: ['MON-2:30', 'TUE-1:30', 'THU-1:30', 'FRI-2:30'], color: '#6f42c1' }
+        };
+
+        const holidays = [
+            { date: '2026-01-23', name: 'Vasanth Panchami' },
+            { date: '2026-01-26', name: 'Republic Day' },
+            { date: '2026-03-04', name: 'Holi' },
+            { date: '2026-03-26', name: 'Rama Navami' },
+            { date: '2026-03-31', name: 'Mahavir Jayanti' },
+            { date: '2026-04-03', name: 'Good Friday' }
+        ];
+
+        let attendance = {};
+        const startDate = new Date('2026-01-20');
+        let endDate = new Date('2026-04-19');
+        let customHolidays = [];
+
+        function getDayKey(date, timeSlot) {
+            const dayNames = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'];
+            return dayNames[date.getDay()] + '-' + timeSlot;
+        }
+
+        function isHoliday(date) {
+            const dateStr = date.toISOString().split('T')[0];
+            const defaultHoliday = holidays.find(h => h.date === dateStr);
+            const customHoliday = customHolidays.find(h => h.date === dateStr);
+            return defaultHoliday || customHoliday;
+        }
+
+        function isWeekend(date) {
+            return date.getDay() === 0 || date.getDay() === 6;
+        }
+
+        function initAttendance() {
+            const stored = localStorage.getItem('attendanceData');
+            if (stored) {
+                attendance = JSON.parse(stored);
+            } else {
+                attendance = {};
+            }
+            
+            const storedEndDate = localStorage.getItem('endDate');
+            if (storedEndDate) {
+                endDate = new Date(storedEndDate);
+            }
+            
+            const storedCustomHolidays = localStorage.getItem('customHolidays');
+            if (storedCustomHolidays) {
+                customHolidays = JSON.parse(storedCustomHolidays);
+            }
+        }
+
+        function saveAttendance() {
+            localStorage.setItem('attendanceData', JSON.stringify(attendance));
+            updateStats();
+        }
+
+        function toggleAttendance(dateStr, subject) {
+            const key = dateStr + '-' + subject;
+            if (!attendance[key]) {
+                attendance[key] = 'P';
+            } else if (attendance[key] === 'P') {
+                attendance[key] = 'A';
+            } else {
+                attendance[key] = 'P';
+            }
+            saveAttendance();
+            renderTable();
+        }
+
+        function generateTable() {
+            const table = document.getElementById('attendanceTable');
+            let html = '<thead><tr><th class="date-cell">Date</th>';
+            
+            for (let subject in subjects) {
+                html += `<th colspan="${subjects[subject].days.length}" style="background: ${subjects[subject].color}">${subject}</th>`;
+            }
+            html += '</tr><tr><th class="date-cell">Time</th>';
+            
+            for (let subject in subjects) {
+                subjects[subject].days.forEach(day => {
+                    const time = day.split('-')[1];
+                    html += `<th style="background: ${subjects[subject].color}">${time}</th>`;
+                });
+            }
+            html += '</tr></thead><tbody>';
+
+            let currentDate = new Date(startDate);
+            while (currentDate <= endDate) {
+                const dateStr = currentDate.toISOString().split('T')[0];
+                const holiday = isHoliday(currentDate);
+                const weekend = isWeekend(currentDate);
+                
+                let rowClass = '';
+                if (holiday) rowClass = 'holiday';
+                else if (weekend) rowClass = 'weekend';
+                
+                html += `<tr class="${rowClass}">`;
+                html += `<td class="date-cell">${currentDate.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })}</td>`;
+                
+                for (let subject in subjects) {
+                    subjects[subject].days.forEach(dayTime => {
+                        const [day, time] = dayTime.split('-');
+                        const currentDay = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'][currentDate.getDay()];
+                        
+                        if (holiday || weekend || currentDay !== day) {
+                            html += `<td class="no-lecture">-</td>`;
+                        } else {
+                            const key = dateStr + '-' + subject;
+                            const status = attendance[key] || '';
+                            const btnClass = status === 'P' ? 'present' : status === 'A' ? 'absent' : 'unmarked';
+                            const btnText = status === 'P' ? 'P' : status === 'A' ? 'A' : '·';
+                            html += `<td><button class="attendance-btn ${btnClass}" onclick="toggleAttendance('${dateStr}', '${subject}')">${btnText}</button></td>`;
+                        }
+                    });
+                }
+                
+                html += '</tr>';
+                currentDate.setDate(currentDate.getDate() + 1);
+            }
+            
+            html += '</tbody>';
+            table.innerHTML = html;
+        }
+
+        function updateStats() {
+            const stats = {};
+            
+            for (let subject in subjects) {
+                stats[subject] = { total: 0, present: 0, absent: 0 };
+            }
+
+            let currentDate = new Date(startDate);
+            while (currentDate <= endDate) {
+                const dateStr = currentDate.toISOString().split('T')[0];
+                const holiday = isHoliday(currentDate);
+                const weekend = isWeekend(currentDate);
+                
+                if (!holiday && !weekend) {
+                    for (let subject in subjects) {
+                        subjects[subject].days.forEach(dayTime => {
+                            const [day] = dayTime.split('-');
+                            const currentDay = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'][currentDate.getDay()];
+                            
+                            if (currentDay === day) {
+                                stats[subject].total++;
+                                const key = dateStr + '-' + subject;
+                                if (attendance[key] === 'P') stats[subject].present++;
+                                if (attendance[key] === 'A') stats[subject].absent++;
+                            }
+                        });
+                    }
+                }
+                
+                currentDate.setDate(currentDate.getDate() + 1);
+            }
+
+            const statsDiv = document.getElementById('stats');
+            let html = '';
+            
+            for (let subject in stats) {
+                const percentage = stats[subject].total > 0 ? (stats[subject].present / stats[subject].total * 100).toFixed(1) : 0;
+                const percentClass = percentage >= 80 ? 'good' : percentage >= 70 ? 'warning' : 'danger';
+                const needed = Math.ceil(stats[subject].total * 0.8);
+                const canSkip = stats[subject].present - needed;
+                
+                html += `
+                    <div class="stat-card">
+                        <h3>${subject}</h3>
+                        <div class="value">${stats[subject].present}/${stats[subject].total}</div>
+                        <div class="percentage ${percentClass}">${percentage}%</div>
+                        <small style="color: #6c757d;">Need: ${needed} | Skip: ${canSkip >= 0 ? canSkip : 0}</small>
+                    </div>
+                `;
+            }
+            
+            statsDiv.innerHTML = html;
+        }
+
+        function markAllPresent() {
+            let currentDate = new Date(startDate);
+            while (currentDate <= endDate) {
+                const dateStr = currentDate.toISOString().split('T')[0];
+                const holiday = isHoliday(currentDate);
+                const weekend = isWeekend(currentDate);
+                
+                if (!holiday && !weekend) {
+                    for (let subject in subjects) {
+                        subjects[subject].days.forEach(dayTime => {
+                            const [day] = dayTime.split('-');
+                            const currentDay = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'][currentDate.getDay()];
+                            
+                            if (currentDay === day) {
+                                const key = dateStr + '-' + subject;
+                                attendance[key] = 'P';
+                            }
+                        });
+                    }
+                }
+                
+                currentDate.setDate(currentDate.getDate() + 1);
+            }
+            saveAttendance();
+            renderTable();
+        }
+
+        function resetAll() {
+            if (confirm('Are you sure you want to reset all attendance data?')) {
+                attendance = {};
+                saveAttendance();
+                renderTable();
+            }
+        }
+
+        function exportData() {
+            const dataStr = JSON.stringify(attendance, null, 2);
+            const blob = new Blob([dataStr], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'attendance_data.json';
+            a.click();
+        }
+        
+        function showHolidayModal() {
+            document.getElementById('holidayModal').classList.add('show');
+            updateCustomHolidayList();
+        }
+        
+        function showDateRangeModal() {
+            const modal = document.getElementById('dateRangeModal');
+            document.getElementById('currentEndDate').textContent = endDate.toLocaleDateString('en-GB');
+            document.getElementById('newEndDate').value = endDate.toISOString().split('T')[0];
+            modal.classList.add('show');
+        }
+        
+        function showCalcModal() {
+            document.getElementById('calcModal').classList.add('show');
+            document.getElementById('calcResults').innerHTML = '';
+        }
+        
+        function closeModal() {
+            document.querySelectorAll('.modal').forEach(m => m.classList.remove('show'));
+        }
+        
+        function addHoliday() {
+            const dateInput = document.getElementById('holidayDate');
+            const nameInput = document.getElementById('holidayName');
+            
+            if (!dateInput.value || !nameInput.value) {
+                alert('Please fill both date and name!');
+                return;
+            }
+            
+            customHolidays.push({
+                date: dateInput.value,
+                name: nameInput.value
+            });
+            
+            localStorage.setItem('customHolidays', JSON.stringify(customHolidays));
+            updateCustomHolidayList();
+            renderTable();
+            
+            dateInput.value = '';
+            nameInput.value = '';
+        }
+        
+        function removeHoliday(index) {
+            customHolidays.splice(index, 1);
+            localStorage.setItem('customHolidays', JSON.stringify(customHolidays));
+            updateCustomHolidayList();
+            renderTable();
+        }
+        
+        function updateCustomHolidayList() {
+            const list = document.getElementById('customHolidayList');
+            if (customHolidays.length === 0) {
+                list.innerHTML = '<li style="text-align:center; color: #6c757d;">No custom holidays added</li>';
+                return;
+            }
+            
+            list.innerHTML = customHolidays.map((h, i) => `
+                <li>
+                    <span><strong>${new Date(h.date).toLocaleDateString('en-GB')}</strong> - ${h.name}</span>
+                    <button class="remove-btn" onclick="removeHoliday(${i})">Remove</button>
+                </li>
+            `).join('');
+        }
+        
+        function updateEndDate() {
+            const newDate = document.getElementById('newEndDate').value;
+            if (!newDate) {
+                alert('Please select a date!');
+                return;
+            }
+            
+            endDate = new Date(newDate);
+            localStorage.setItem('endDate', endDate.toISOString());
+            closeModal();
+            renderTable();
+        }
+        
+        function calculateTillDate() {
+            const calcDateInput = document.getElementById('calcDate').value;
+            const targetPercent = parseFloat(document.getElementById('targetPercent').value) || 50;
+            
+            if (!calcDateInput) {
+                alert('Please select a date!');
+                return;
+            }
+            
+            const calcDate = new Date(calcDateInput);
+            const stats = {};
+            
+            for (let subject in subjects) {
+                stats[subject] = { total: 0, present: 0, absent: 0 };
+            }
+
+            let currentDate = new Date(startDate);
+            while (currentDate <= calcDate) {
+                const dateStr = currentDate.toISOString().split('T')[0];
+                const holiday = isHoliday(currentDate);
+                const weekend = isWeekend(currentDate);
+                
+                if (!holiday && !weekend) {
+                    for (let subject in subjects) {
+                        subjects[subject].days.forEach(dayTime => {
+                            const [day] = dayTime.split('-');
+                            const currentDay = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'][currentDate.getDay()];
+                            
+                            if (currentDay === day) {
+                                stats[subject].total++;
+                                const key = dateStr + '-' + subject;
+                                if (attendance[key] === 'P') stats[subject].present++;
+                                if (attendance[key] === 'A') stats[subject].absent++;
+                            }
+                        });
+                    }
+                }
+                
+                currentDate.setDate(currentDate.getDate() + 1);
+            }
+            
+            let resultsHTML = `<h3>Attendance till ${calcDate.toLocaleDateString('en-GB')} (Target: ${targetPercent}%)</h3>`;
+            
+            for (let subject in stats) {
+                const percentage = stats[subject].total > 0 ? (stats[subject].present / stats[subject].total * 100).toFixed(1) : 0;
+                const needed = Math.ceil(stats[subject].total * targetPercent / 100);
+                const diff = stats[subject].present - needed;
+                const status = percentage >= targetPercent ? '✅' : '❌';
+                
+                resultsHTML += `
+                    <div class="calc-result">
+                        <h4>${status} ${subject}</h4>
+                        <p><strong>Attended:</strong> ${stats[subject].present}/${stats[subject].total} (${percentage}%)</p>
+                        <p><strong>Needed for ${targetPercent}%:</strong> ${needed}</p>
+                        <p><strong>Status:</strong> ${diff >= 0 ? `${diff} extra lectures attended! 🎉` : `Need ${Math.abs(diff)} more lectures`}</p>
+                    </div>
+                `;
+            }
+            
+            document.getElementById('calcResults').innerHTML = resultsHTML;
+        }
+        
+        window.onclick = function(event) {
+            const modals = document.querySelectorAll('.modal');
+            modals.forEach(modal => {
+                if (event.target === modal) {
+                    closeModal();
+                }
+            });
+        }
+
+        function renderTable() {
+            generateTable();
+            updateStats();
+        }
+
+        initAttendance();
+        renderTable();
+    </script>
+</body>
+</html>
